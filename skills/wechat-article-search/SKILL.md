@@ -41,6 +41,18 @@ disable-model-invocation: false
 node "$SKILL_DIR/scripts/search_wechat.js" "关键词"
 ```
 
+### 步骤4: 被验证码拦下时走浏览器兜底
+
+脚本以退出码 2 结束并打印「搜狗返回了验证码/反爬页面」时，不重试、不换 cookie 或 UA 绕过，改用浏览器：
+
+1. 用当前可用的浏览器工具打开脚本打印的地址（`https://www.sogou.com/iweixin?tab=weixin_vertical&query=<关键词>&s_from=input`）。
+2. 页面加载后，把 `$SKILL_DIR/scripts/extract_in_browser.js` 的整段表达式在页面里执行，得到与脚本字段一致的 JSON。
+3. 浏览器里也出现验证码时，停下交给用户本人处理。
+
+也可以把浏览器里的结果页 HTML 存成文件，用 `node "$SKILL_DIR/scripts/search_wechat.js" --html 页面.html` 离线解析。
+
+完成条件：拿到文章列表，或明确告诉用户被验证码拦下、给出兜底地址；不把「被拦」报成「0 条结果」。
+
 ## 特殊流程（可选）
 1) 执行包含数量限制的搜索命令
 
@@ -54,7 +66,7 @@ node "$SKILL_DIR/scripts/search_wechat.js" "关键词"  -n 15
 node "$SKILL_DIR/scripts/search_wechat.js" "关键词" -n 20 -o result.json
 ```
 
-3) 若想要获取微信文章域名的真实链接”，执行如下命令
+3) 旧版结果页给的是搜狗中间链接，需要解析真实链接；2026-12 起的新版结果页已直接给 `mp.weixin.qq.com` 临时链接，一般不用 `-r`。仍需要时执行
 
 ```bash
 node "$SKILL_DIR/scripts/search_wechat.js" "关键词" -n 5 -r
@@ -65,7 +77,8 @@ node "$SKILL_DIR/scripts/search_wechat.js" "关键词" -n 5 -r
 - `query`：搜索关键词（必填）
 - `-n, --num`：返回数量（默认 10，最大 50）
 - `-o, --output`：输出 JSON 文件路径（可选）
-- `-r, --resolve-url`：尝试把中间链接解析成微信文章真实链接（会额外请求每条结果）
+- `-r, --resolve-url`：尝试把中间链接解析成微信文章真实链接（会额外请求每条结果；新版结果页通常不需要）
+- `--html <文件>`：离线解析一份已保存的搜狗结果页 HTML（浏览器兜底用）
 
 ## 输出字段（文章对象）
 文章标题、文章地址、文章概要、发布时间、来源公众号名称
@@ -73,6 +86,9 @@ node "$SKILL_DIR/scripts/search_wechat.js" "关键词" -n 5 -r
 ## 常见问题处理
 
 - 结果为空：尝试更换关键词、更少的特殊字符、或稍后重试
+- 退出码 2（验证码/反爬）：走步骤 4 的浏览器兜底；连续调用更容易触发，多个关键词之间不要连发
+- 返回的 `mp.weixin.qq.com/s?src=11&timestamp=...` 是带签名的临时链接，过一段时间会失效；要长期保存就当场用 web-clipper 抓正文
+- 新版结果页单页约 20—50 条去重结果，没有翻页参数，`-n` 超过页内条数时只返回页内全部
 - 解析真实 URL 失败：这是常态（反爬限制）；可提示用户用浏览器打开中间链接
 
 ## 注意事项
@@ -123,6 +139,7 @@ npm install
 
 ### 反爬与免责（重要）
 
-- 数据源是搜狗微信搜索（`weixin.sogou.com`），受反爬策略影响，**偶发返回空结果或被 antispider 拦截属正常现象**，换关键词或稍后重试即可。
+- 数据源是搜狗微信搜索。2026-12 起文章搜索迁到 `www.sogou.com/iweixin`（旧的 `weixin.sogou.com/weixin?type=2` 只返回空页，这是此前「搜什么都 0 条」的原因）。脚本同时兼容旧版 `ul.news-list` 结构。
+- 受反爬策略影响，**偶发被验证码拦截属正常现象**；脚本会以退出码 2 明确报出，按步骤 4 用浏览器兜底，不尝试绕过。
 - `-r` 解析真实链接在反爬收紧时成功率低，失败会保留搜狗中间链接并标记 `url_resolved: false`。
 - 仅用于学习研究和个人资料整理，不要高频调用、不要做大规模商业爬取。

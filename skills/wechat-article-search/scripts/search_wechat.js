@@ -41,9 +41,34 @@ const HEADERS = {
   'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
   'Accept-Encoding': 'identity',
   'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-  'Host': 'weixin.sogou.com',
   'Referer': 'https://weixin.sogou.com/',
 };
+
+// 2026-12 起搜狗把公众号文章搜索迁到 www.sogou.com/iweixin（Next.js 服务端渲染），
+// 旧的 weixin.sogou.com/weixin?type=2 只返回 200 空页。
+const SEARCH_ENDPOINT = 'https://www.sogou.com/iweixin';
+
+function buildSearchUrl(query) {
+  return `${SEARCH_ENDPOINT}?tab=weixin_vertical&query=${encodeURIComponent(query)}&s_from=input`;
+}
+
+class BlockedError extends Error {
+  constructor(message, detail = '') {
+    super(message);
+    this.name = 'BlockedError';
+    this.detail = detail;
+  }
+}
+
+/**
+ * 判断响应是不是搜狗反爬/验证码页。不尝试绕过，只用于明确报错。
+ */
+function isBlockedResponse(statusCode, headers = {}, text = '') {
+  const location = String(headers.location || '');
+  if (statusCode >= 300 && statusCode < 400 && /captcha|antispider/i.test(location)) return true;
+  if (/\/captcha\/|antispider|anti-?captcha/i.test(text) && !/linkid&quot;:&quot;title|"linkid":"title"/.test(text)) return true;
+  return false;
+}
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -200,6 +225,11 @@ async function getSogouCookie() {
  * @returns {Promise<string>} 响应HTML内容
  */
 async function httpGet(url, cookieStr = '') {
+  const resp = await httpGetResponse(url, cookieStr);
+  return resp.text;
+}
+
+async function httpGetResponse(url, cookieStr = '') {
   const headers = {
     ...HEADERS,
     'User-Agent': getRandomUserAgent(),
@@ -215,7 +245,7 @@ async function httpGet(url, cookieStr = '') {
     retries: 1,
   });
 
-  return resp.text;
+  return resp;
 }
 
 /**
@@ -228,7 +258,7 @@ function parseArticlesFromSearchHtml(html, maxResults) {
   const $ = cheerio.load(html);
 
   const $newsList = $('ul.news-list');
-  if ($newsList.length === 0) return [];
+  if ($newsList.length === 0) return parseArticlesFromIweixinHtml(html, maxResults);
 
   $newsList.find('li').each((_, element) => {
     if (articles.length >= maxResults) return false;
@@ -236,6 +266,53 @@ function parseArticlesFromSearchHtml(html, maxResults) {
     if (article) {
       articles.push(article);
     }
+  });
+
+  return articles;
+}
+
+/**
+ * 解析新版 www.sogou.com/iweixin 结果页：每条结果是一个 <article>，
+ * 内含 data-log 标记为 title / summary / metainfo 的链接，链接直接指向 mp.weixin.qq.com 临时地址。
+ * 同一页会重复渲染部分结果，按 URL 和「标题+来源」去重。
+ */
+function parseArticlesFromIweixinHtml(html, maxResults) {
+  const $ = cheerio.load(html);
+  const articles = [];
+  const seen = new Set();
+  const pick = ($root, id) => $root.find('a').filter((_, a) => {
+    const log = $(a).attr('data-log') || '';
+    return log.includes(`"linkid":"${id}"`);
+  }).first();
+
+  $('article').each((_, element) => {
+    if (articles.length >= maxResults) return false;
+    const $elem = $(element);
+    const $title = pick($elem, 'title');
+    if ($title.length === 0) return;
+    const title = $title.text().trim();
+    const url = ($title.attr('href') || '').replace(/^http:\/\/mp\.weixin/, 'https://mp.weixin');
+    if (!title || !url) return;
+    const summary = pick($elem, 'summary').text().replace(/\s+/g, ' ').trim();
+    const spans = pick($elem, 'metainfo').find('span').map((__, sp) => $(sp).text().trim()).get().filter(Boolean);
+    const source = spans[0] || '';
+    const timeText = spans[1] || '';
+    const key = `${title}|${source}`;
+    if (seen.has(url) || seen.has(key)) return;
+    seen.add(url);
+    seen.add(key);
+    const parsedTime = parseRelativeTime(timeText);
+    const ymd = timeText.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (ymd) parsedTime.datetime = `${timeText} 00:00:00`;
+    articles.push({
+      title,
+      url,
+      summary,
+      datetime: parsedTime.datetime,
+      date_text: parsedTime.dateText,
+      date_description: timeText || parsedTime.dateText,
+      source,
+    });
   });
 
   return articles;
@@ -364,6 +441,7 @@ function parseCliArgs(args) {
   let num = 10;
   let output = '';
   let resolveRealUrl = false;
+  let html = '';
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '-n' || args[i] === '--num') {
@@ -372,6 +450,9 @@ function parseCliArgs(args) {
     } else if (args[i] === '-o' || args[i] === '--output') {
       output = args[i + 1] || '';
       i++;
+    } else if (args[i] === '--html') {
+      html = args[i + 1] || '';
+      i++;
     } else if (args[i] === '-r' || args[i] === '--resolve-url') {
       resolveRealUrl = true;
     } else if (!args[i].startsWith('-')) {
@@ -379,7 +460,7 @@ function parseCliArgs(args) {
     }
   }
 
-  return { query, num, output, resolveRealUrl };
+  return html ? { query, num, output, resolveRealUrl, html } : { query, num, output, resolveRealUrl };
 }
 
 /**
@@ -619,40 +700,21 @@ function parseArticle($, element) {
  * @returns {Promise<Array>} 文章列表
  */
 async function searchWechatArticles(query, maxResults = 10, resolveRealUrl = false) {
-  // 限制最大结果数
+  // 限制最大结果数；新版结果页单页约 20—30 条去重结果，没有翻页参数
   maxResults = Math.min(maxResults, 50);
 
-  const articles = [];
-  let page = 1;
-  const pagesNeeded = Math.ceil(maxResults / 10);
-
-  while (articles.length < maxResults && page <= pagesNeeded) {
-    try {
-      // 先获取cookie
-      const { cookieStr } = await getSogouCookie();
-      
-      // 构建搜索URL
-      const encodedQuery = encodeURIComponent(query);
-      const url = `https://weixin.sogou.com/weixin?query=${encodedQuery}&s_from=input&_sug_=n&type=2&page=${page}&ie=utf8`;
-
-      const html = await httpGet(url, cookieStr);
-
-      const remaining = maxResults - articles.length;
-      const parsed = parseArticlesFromSearchHtml(html, remaining);
-      if (parsed.length === 0) break;
-      articles.push(...parsed);
-
-      page++;
-
-      // 添加短暂延迟避免请求过快
-      if (page <= pagesNeeded) {
-        await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
-      }
-    } catch (error) {
-      console.error(`请求第${page}页失败:`, error.message);
-      break;
-    }
+  const url = buildSearchUrl(query);
+  const resp = await httpGetResponse(url);
+  if (isBlockedResponse(resp.statusCode, resp.headers, resp.text)) {
+    throw new BlockedError(
+      '搜狗返回了验证码/反爬页面，本次无法用脚本取结果（不要尝试绕过）。',
+      url,
+    );
   }
+  if (resp.statusCode !== 200) {
+    throw new Error(`搜狗返回 HTTP ${resp.statusCode}`);
+  }
+  const articles = parseArticlesFromSearchHtml(resp.text, maxResults);
 
   const result = articles.slice(0, maxResults);
   
@@ -671,9 +733,9 @@ async function searchWechatArticles(query, maxResults = 10, resolveRealUrl = fal
 async function main() {
   const args = process.argv.slice(2);
 
-  const { query, num, output, resolveRealUrl } = parseCliArgs(args);
+  const { query, num, output, resolveRealUrl, html } = parseCliArgs(args);
   
-  if (!query) {
+  if (!query && !html) {
     console.log(`
 微信公众号文章搜索工具
 
@@ -683,7 +745,8 @@ async function main() {
 选项:
   -n, --num <数量>       返回结果数量（默认10，最大50）
   -o, --output <文件>    输出JSON文件路径
-  -r, --resolve-url      解析真实的微信文章URL（会额外请求每个链接）
+  -r, --resolve-url      解析真实的微信文章URL（新版结果页已直接给 mp.weixin 链接，一般不需要）
+  --html <文件>          离线解析一份已保存的搜狗结果页 HTML（浏览器兜底用）
 
 示例:
   node search_wechat.js "人工智能" -n 20
@@ -694,9 +757,14 @@ async function main() {
   }
   
   try {
-    console.error(`正在搜索: "${query}"...`);
-    
-    const articles = await searchWechatArticles(query, num, resolveRealUrl);
+    let articles;
+    if (html) {
+      const fs = require('fs');
+      articles = parseArticlesFromSearchHtml(fs.readFileSync(html, 'utf-8'), Math.min(num, 50));
+    } else {
+      console.error(`正在搜索: "${query}"...`);
+      articles = await searchWechatArticles(query, num, resolveRealUrl);
+    }
     
     const result = {
       query,
@@ -715,6 +783,11 @@ async function main() {
     console.log(jsonOutput);
   } catch (error) {
     console.error('搜索失败:', error.message);
+    if (error instanceof BlockedError) {
+      console.error(`浏览器兜底：用浏览器工具打开 ${error.detail}`);
+      console.error('页面加载后执行 scripts/extract_in_browser.js 里的表达式取 JSON；或把页面 HTML 存成文件后用 --html 解析。');
+      process.exit(2);
+    }
     process.exit(1);
   }
 }
@@ -723,6 +796,10 @@ async function main() {
 module.exports = {
   searchWechatArticles,
   parseArticlesFromSearchHtml,
+  parseArticlesFromIweixinHtml,
+  isBlockedResponse,
+  buildSearchUrl,
+  BlockedError,
   extractRedirectUrlFromHtml,
   parseCliArgs,
   parseRelativeTime,
