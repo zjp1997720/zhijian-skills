@@ -1,0 +1,7 @@
+{
+  "name": "terminal", "label": "终端深色（实验，非品牌）", "brand": false,
+  "bg": "#30302E", "node": "#3B3B38", "sunken": "#3B3B38", "rule": "#4C4C48",
+  "text": "#F5F4ED", "muted": "#C4C2BA", "faint": "#A3A199", "struct": "#D9D6CA",
+  "keyFill": "#3B3B38", "keyStroke": "#E39A7F", "keyText": "#E39A7F", "dot": "#E39A7F",
+  "displayFont": "LXGWWenKaiMono-Medium.ttf"
+}

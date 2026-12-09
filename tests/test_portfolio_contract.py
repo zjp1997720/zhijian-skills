@@ -28,6 +28,7 @@ EXPECTED_SKILLS = {
     "web-clipper",
     "workbuddy-cli-model-bridge",
     "wxmp-article-harvester",
+    "zhijian-motion-diagram",
 }
 CAPABILITY_KEYS = {"network", "subprocess", "filesystem", "credentials"}
 ALLOWED_CAPABILITY_VALUES = {"none", "read", "write", "required"}

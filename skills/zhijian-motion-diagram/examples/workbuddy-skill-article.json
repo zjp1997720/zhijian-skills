@@ -1,0 +1,35 @@
+{
+  "theme": "zhijian-paper",
+  "figures": [
+    {"id": "why-layer", "type": "stack", "kicker": "团队撞的是同一批墙", "title": "从会用到做精，差一层",
+     "conclusion": "What 和 How 都有了，缺的是 Why",
+     "layers": [
+       {"label": "What", "desc": "知道 Skill 是什么"},
+       {"label": "How", "desc": "创建、安装、调用都会"},
+       {"label": "Why", "desc": "怎么被找到、被加载", "key": true}
+     ]},
+    {"id": "scope", "type": "route", "kicker": "放在哪", "title": "不是丢了，是作用域",
+     "conclusion": "建在项目级的技能，换个项目就看不见",
+     "source": {"label": "你创建的 Skill", "sub": "拿不准就放用户级"},
+     "targets": [{"label": "用户级", "sub": "所有项目"}, {"label": "项目级", "sub": "只有当前项目", "key": true}]},
+    {"id": "count-94", "type": "bars", "kicker": "从哪来", "title": "94 是聚合后的数字",
+     "conclusion": "界面按可调用技能聚合，磁盘按来源和入口分散存放",
+     "columns": [{"label": "这台机器数到的条目", "max": 100}],
+     "rows": [
+       {"label": "用户级入口", "values": [75]},
+       {"label": "当前项目入口", "values": [73]},
+       {"label": "插件缓存", "values": [58]},
+       {"label": "连接器", "values": [1]},
+       {"label": "我安装的", "values": [94], "key": true}
+     ]},
+    {"id": "evolve", "type": "cycle", "kicker": "怎么维护", "title": "使用给你第一百版",
+     "conclusion": "你负责实践和判断，AI 负责固化、复盘和提议修改",
+     "nodes": ["人来实践", "AI 复盘提议", "人来判断", "AI 固化"],
+     "center": {"label": "第几版", "from": 1, "to": 100}},
+    {"id": "workflow", "type": "sequence", "kicker": "从 Why 回到 How", "title": "先把活干成，再写技能",
+     "conclusion": "回答对齐提问，是唯一不能外包的环节",
+     "rows": [
+       {"label": "四步", "segments": [{"label": "做一遍", "len": 1}, {"label": "固化路径", "len": 1}, {"label": "对齐提问", "len": 1, "key": true}, {"label": "生成", "len": 1}]}
+     ]}
+  ]
+}

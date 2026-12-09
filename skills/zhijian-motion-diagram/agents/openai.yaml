@@ -1,0 +1,3 @@
+display_name: Zhijian Motion Diagram
+short_description: Turn the claims in a finished article into inline animated SVG diagrams for WeChat, with hard gates and static PNG fallbacks.
+default_prompt: Use $zhijian-motion-diagram to pick the claims in this finished article that need a diagram, write the figure spec, build the animated SVGs and PNGs, and fix every failed gate until the build exits 0.
