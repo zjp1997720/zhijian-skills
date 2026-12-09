@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adapt the editor injector to OpenCLI 2.x (1.18.4). OpenCLI 2.0 moved the browser session from a positional argument to `browser --session <name>` and wraps every result in `{ok, data}` / `{ok:false, error}`, so 1.x-style calls failed with "unknown command" and, once fixed, prepare-session misread the envelope and reported "the bound tab is not a WeChat editor". `runOpencli` now passes `--session`, and `parseOpencliJson` unwraps the envelope (string or object `data`; `ok:false` raises) while still accepting bare legacy JSON. Verified on OpenCLI 2.0.3: inject, save draft, reload and read back (8 SVGs, 90 animation nodes kept). OpenCLI 1.x is no longer supported.
+
 - Correct two SVG rules from real draft tests (1.18.3): looping explanatory figures may sit mid-article when they pass the static-base rule and hold each round for at least 2 seconds, while play-once animation stays opening-only; `<image>` handling now differs by address type (WeChat material URLs kept, external URLs removed, data URIs emptied).
 
 - Run mobile QA without Google Chrome (1.18.2): `mobile-visual-qa.mjs` now resolves the browser as `CHROME_EXECUTABLE` → `CHROME_CHANNEL` → installed Google Chrome → on macOS another installed Chromium browser (Ego Lite, Edge, Brave, Chromium) → Playwright's downloaded Chromium. The report gains a `browser` field naming the source, and launch failures say which source failed and point to `CHROME_EXECUTABLE`. Previously the script hard-coded the `chrome` channel and failed on machines where Chrome was uninstalled.
