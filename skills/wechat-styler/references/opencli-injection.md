@@ -16,6 +16,7 @@
 ## 前置条件
 
 - `opencli doctor` 显示 daemon、extension 和 profile 已连接
+- OpenCLI ≥ 2.0：会话写作 `browser --session <名>`，结果包在 `{ok, data}` 里；`runOpencli` 和 `parseOpencliJson` 已适配（2026-12-09，2.0.3 实测注入、存草稿、回读通过）。旧版 1.x 的 `browser <会话名>` 写法不再支持
 - Chrome 已登录微信公众号后台
 - 编辑器页面已经打开，或已有可用的编辑器 URL
 - 静态图自动优化需要 macOS `sips`；GIF 动图优化需要 `ffmpeg`；两者都通过本机 PicGo/PicList 服务上传

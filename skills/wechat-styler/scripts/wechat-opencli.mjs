@@ -22,7 +22,7 @@ export function sleep(milliseconds) {
 }
 
 export function runOpencli(profile, session, command, timeoutMs = 30000) {
-  const args = ['--profile', profile, 'browser', session, ...command];
+  const args = ['--profile', profile, 'browser', '--session', session, ...command]; // opencli ≥2.0：会话改为 --session
   const result = spawnSync('opencli', args, {
     encoding: 'utf8',
     timeout: timeoutMs,
