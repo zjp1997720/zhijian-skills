@@ -24,6 +24,19 @@ npx skills add zjp1997720/zhijian-skills --skill zhijian-motion-diagram --agent 
 
 ## 效果
 
+**重型模板（1.1.0 新增）。** 好几路同时在动，全部由真实数据驱动。模型只填数字，时间编排、粒子密度、领跑换色和强调标注都由脚本算。规格见 `skills/zhijian-motion-diagram/examples/rich.json`。
+
+<table>
+  <tr>
+    <td width="50%"><img src="./assets/readme/example-pulse.png" width="100%" alt="pulse 范例：半年提交日历逐周点亮，累计数滚动，四类工作按月排名赛跑，11 月客户交付反超内容创作"></td>
+    <td width="50%"><img src="./assets/readme/example-flow.png" width="100%" alt="flow 范例：粒子按月从五个 AI 工具流进记忆库，再分流成各类记忆；主力工具换了四轮，记忆一直在涨"></td>
+  </tr>
+  <tr>
+    <td><code>pulse</code> · 日历 + 排名赛跑 · <a href="./assets/readme/example-pulse.svg">动态 SVG</a></td>
+    <td><code>flow</code> · 粒子流过中枢 · <a href="./assets/readme/example-flow.svg">动态 SVG</a></td>
+  </tr>
+</table>
+
 `skills/zhijian-motion-diagram/examples/free/` 里有四张原创的自由编排范例。下面是它们的静态 PNG（与动画定格帧一致），点 SVG 链接可以看动画，GitHub 会直接播放。
 
 <table>
@@ -56,6 +69,7 @@ npx skills add zjp1997720/zhijian-skills --skill zhijian-motion-diagram --agent 
 
 - **只挑值得画的判断。** 先问写成一列文字读者会丢掉什么；只有大小、闭环、分发、分层、时间间隔这类形状才做图，一篇不超过 5 张。
 - **六种规格驱动的结构。** `sequence`、`timeline`、`stack`、`route`、`cycle`、`bars`，一份简短 JSON 写清结论标题和结论句即可生成。
+- **两种重型模板。** `pulse`（日历热力图 + 排名赛跑）和 `flow`（粒子流过中枢）把一串分期数字变成多路同时动的图，能力弱一些的模型也只需要写数据。
 - **讲变化用自由编排。** 论点是一段变化（之前 → 转折 → 后果）时，手写 SVG 草稿，走同一套编译和检查。
 - **基态完整。** 删掉全部动画，画面仍是完整的终态；动画被剥掉的平台只少了动效。
 - **静态孪生图。** 每张图同时导出 PNG，`embed.py` 把 `<!-- motion:<id> -->` 换成内联 SVG 或 PNG。
@@ -64,7 +78,7 @@ npx skills add zjp1997720/zhijian-skills --skill zhijian-motion-diagram --agent 
 
 1. 写规格（`references/spec.md`）或自由编排草稿（`references/free-compose.md`）。
 2. `scripts/build.py` 或 `scripts/free.py` 输出 `figures/<id>.svg` 和 `.png`，以及 `qa/contact.png`、`qa/preview.html`、`qa/report.json`。
-3. 硬检查在 Python 和无头 Chromium 里跑：标签与动画属性白名单、手机字号不低于 12px、文字不出框不压线不重叠、定格不少于 2 秒、删动画后与终态一致、单张不超过 30KB（自由编排 40KB）。任一失败退出码非 0。
+3. 硬检查在 Python 和无头 Chromium 里跑：标签与动画属性白名单、手机字号不低于 12px、文字不出框不压线不重叠、定格不少于 2 秒、删动画后与终态一致、单张不超过 30KB（自由编排 40KB，重型模板 160KB）。任一失败退出码非 0。
 4. 判断式标题转成霞鹜文楷字形路径，公众号里不依赖网络字体。
 
 ```bash
