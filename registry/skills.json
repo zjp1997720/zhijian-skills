@@ -452,7 +452,7 @@
       "documentation": "docs/skills/wechat-styler/README.md",
       "documentation_zh": "docs/skills/wechat-styler/README.zh-CN.md",
       "changelog": "docs/changelogs/wechat-styler.md",
-      "canonical_tag": "wechat-styler/v1.10.0",
+      "canonical_tag": "wechat-styler/v1.19.0",
       "validation": {
         "commands": [
           "npm test --prefix skills/wechat-styler"
