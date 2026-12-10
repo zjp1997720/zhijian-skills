@@ -25,7 +25,7 @@ from playwright.sync_api import sync_playwright
 
 from core import SpecError, W, load_theme, strip_animation
 from figure import build_figure
-from gates import PAGE, browser_path, check_rendered, check_structure, check_theme
+from gates import MAX_KB, PAGE, browser_path, check_rendered, check_structure, check_theme
 
 
 CONTROL_REL = Path("04_系统/工具资源/scripts/brand-system/brand_control.py")
@@ -110,8 +110,8 @@ def main() -> int:
         page = browser.new_page(viewport={"width": W, "height": 900})
         hi = browser.new_page(viewport={"width": W, "height": 900}, device_scale_factor=3)
         for fid, fig in built:
-            issues = check_structure(fig["svg"]) + check_theme(load_theme(fig["theme"]))
-            more, metrics, picks = check_rendered(page, fig)
+            issues = check_structure(fig["svg"], fig.get("max_kb", MAX_KB)) + check_theme(load_theme(fig["theme"]))
+            more, metrics, picks = check_rendered(page, fig, free=fig.get("free", False))
             issues += more
             svg_path, png_path = out / "figures" / f"{fid}.svg", out / "figures" / f"{fid}.png"
             svg_path.write_text(fig["svg"], encoding="utf-8")

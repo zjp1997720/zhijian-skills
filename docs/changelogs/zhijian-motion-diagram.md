@@ -1,5 +1,13 @@
 # zhijian-motion-diagram changelog
 
+## 1.1.0 (2026-12-10)
+
+- Feature: Heavy data-driven templates `pulse` (calendar heatmap sweep, rolling total, per-period ranking race with leader color and an automatic biggest-jump callout) and `flow` (particles from sources through a hub to sinks, density by per-period data, leader highlight, hub pulse, per-period strip).
+- Feature: `examples/rich.json` with two real-data showcase figures; both pass every gate in all three themes.
+- Gates: heavy templates get their own 160KB budget; other structures keep 30KB and free composition 40KB.
+- Tests: rendered checks for both templates in every theme, data-error messages, budget isolation, and race without calendar.
+- Docs: field reference for `pulse` and `flow`, structure-choice rows, and README proof figures.
+
 ## 1.0.0 (2026-12-09)
 
 - Initial governed release of `zhijian-motion-diagram`.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from core import INNER, M, SpecError, W, Fig, balance, glyphs, load_theme
 from primitives import BUILDERS
+from rich import RICH, RICH_MAX_KB
 
 TITLE_SIZE = 24
 
@@ -19,8 +20,14 @@ def contrast(a: str, b: str) -> float:
 def build_figure(spec: dict, theme_name: str) -> dict:
     theme = load_theme(spec.get("theme", theme_name))
     typ = spec.get("type")
+    if typ in RICH:
+        from free import compile_svg  # 延迟导入：free 依赖 build
+        svg, qa, meta = compile_svg(RICH[typ](spec, theme), theme["displayFont"])
+        return {"svg": svg, "qa": qa, "dur": meta["dur"], "mode": "build", "theme": theme["name"], "brand": theme["brand"],
+                "title": spec["title"], "conclusion": spec["conclusion"].replace("[[", "").replace("]]", ""), "type": typ,
+                "max_kb": RICH_MAX_KB, "free": True}
     if typ not in BUILDERS:
-        raise SpecError(f"type 只能是 {sorted(BUILDERS)}，收到 {typ!r}")
+        raise SpecError(f"type 只能是 {sorted(BUILDERS) + sorted(RICH)}，收到 {typ!r}")
     title, conclusion = spec.get("title"), spec.get("conclusion")
     if not title or not conclusion:
         raise SpecError("每张图都要有 title（结论式标题）和 conclusion（结论句）")

@@ -163,6 +163,72 @@ class Embed(unittest.TestCase):
 
 
 FREE_EXAMPLES = ("parallel", "compress", "loop", "evidence")
+RICH_SPECS = {f["id"]: f for f in json.loads((ROOT / "examples/rich.json").read_text(encoding="utf-8"))["figures"]}
+
+
+class Rich(unittest.TestCase):
+    """重型模板：范例在三套主题都过关；数据写错时报得出怎么改；体积预算只对重型模板放宽。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch(executable_path=browser_path())
+        cls.page = cls.browser.new_page(viewport={"width": W, "height": 900})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+
+    def build(self, fid, theme="zhijian-paper", edit=None):
+        spec = json.loads(json.dumps(RICH_SPECS[fid]))
+        if edit:
+            edit(spec)
+        return build_figure(spec, theme)
+
+    def test_examples_pass_in_every_theme(self):
+        from rich import RICH_MAX_KB
+        for theme in ("zhijian-paper", "zhijian-ink", "terminal"):
+            for fid in RICH_SPECS:
+                fig = self.build(fid, theme)
+                self.assertEqual(check_structure(fig["svg"], fig["max_kb"]), [], (theme, fid))
+                self.assertEqual(check_rendered(self.page, fig, free=True)[0], [], (theme, fid))
+                self.assertEqual(fig["max_kb"], RICH_MAX_KB)
+
+    def test_template_budget_stays_strict(self):
+        from gates import MAX_KB
+        fig = self.build("memory-flow")
+        self.assertTrue([i for i in check_structure(fig["svg"], MAX_KB) if i.startswith("too-large")])
+        self.assertTrue([i for i in check_structure(fig["svg"] + " " * 200_000, fig["max_kb"]) if i.startswith("too-large")])
+
+    def test_rejects_bad_data_with_a_fix(self):
+        bad = {
+            "vault-pulse": [
+                lambda s: s["race"]["series"][0]["values"].pop(),
+                lambda s: s["race"]["series"][0]["values"].__setitem__(0, -1),
+                lambda s: s["race"].__setitem__("key", "不存在"),
+                lambda s: s["race"]["series"][0].__setitem__("label", "一个特别特别长的类别名字"),
+                lambda s: s["race"]["ends"].reverse(),
+                lambda s: s["calendar"].__setitem__("start", "2026/06/29"),
+            ],
+            "memory-flow": [
+                lambda s: s["sources"]["items"][0]["values"].append(1),
+                lambda s: s["sinks"].__setitem__("key", "不存在"),
+                lambda s: s["sources"].__setitem__("key", "不存在"),
+                lambda s: s["sinks"]["items"][0].__setitem__("label", "太长的去处"),
+                lambda s: s.__setitem__("periods", s["periods"][:2]),
+            ],
+        }
+        for fid, edits in bad.items():
+            for edit in edits:
+                with self.assertRaises(SpecError, msg=fid):
+                    self.build(fid, edit=edit)
+
+    def test_race_without_calendar(self):
+        fig = self.build("vault-pulse", edit=lambda s: s.pop("calendar"))
+        self.assertEqual(check_rendered(self.page, fig, free=True)[0], [])
+
+
 
 
 class Free(unittest.TestCase):
