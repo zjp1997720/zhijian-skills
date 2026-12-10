@@ -102,3 +102,11 @@ test('summary verification distinguishes match, mismatch, missing readback and n
   assert.deepEqual(buildMetadataVerification({ summary: '保留原摘要' }, {}),
     { summaryChecked: false, expectedSummary: null, summaryMatches: null });
 });
+
+test('parseOpencliJson unwraps the opencli 2.x {ok, data} envelope', async () => {
+  const { parseOpencliJson } = await import('../scripts/wechat-publish-core.mjs');
+  assert.deepEqual(parseOpencliJson('{"ok":true,"data":"{\\"url\\":\\"x\\"}"}'), { url: 'x' });
+  assert.deepEqual(parseOpencliJson('{"ok":true,"data":{"url":"y"}}'), { url: 'y' });
+  assert.deepEqual(parseOpencliJson('{"url":"legacy"}'), { url: 'legacy' });
+  assert.throws(() => parseOpencliJson('{"ok":false,"error":{"message":"No bound tab"}}'), /No bound tab/);
+});

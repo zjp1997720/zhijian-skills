@@ -311,16 +311,27 @@ ${editorLookupSource}
 })()`;
 }
 
+// opencli ≥2.0 wraps every result as {ok, data} or {ok:false, error}; eval data is the script's return value.
+function unwrapOpencliEnvelope(parsed) {
+  if (!parsed || typeof parsed !== 'object' || typeof parsed.ok !== 'boolean' || !('data' in parsed || 'error' in parsed)) return parsed;
+  if (!parsed.ok) throw new Error(`opencli error: ${parsed.error?.message || JSON.stringify(parsed.error)}`);
+  const { data } = parsed;
+  if (typeof data !== 'string') return data;
+  try { return JSON.parse(data); } catch { return data; }
+}
+
 export function parseOpencliJson(output) {
   const lines = output.trim().split(/\r?\n/).reverse();
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) continue;
+    let parsed;
     try {
-      return JSON.parse(trimmed);
+      parsed = JSON.parse(trimmed);
     } catch {
       continue;
     }
+    return unwrapOpencliEnvelope(parsed);
   }
   throw new Error(`opencli did not return JSON: ${output.slice(0, 300)}`);
 }
