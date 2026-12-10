@@ -46,10 +46,17 @@ class MarkdownParser(HTMLParser):
     def add(self, text: str = ""):
         self.out.append(text)
 
+    def _output_tail(self):
+        fragments = filter(None, reversed(self.out))
+        last = next(fragments, "")
+        if last == "\n":
+            return next(fragments, "")[-1:] + last
+        return last
+
     def blank(self):
-        text = "".join(self.out)
-        if not text.endswith("\n\n"):
-            self.out.append("\n\n" if not text.endswith("\n") else "\n")
+        tail = self._output_tail()
+        if not tail.endswith("\n\n"):
+            self.out.append("\n\n" if not tail.endswith("\n") else "\n")
 
     def handle_starttag(self, tag, attrs):
         if tag in {"script", "style", "iframe", "svg", "path", "button", "form", "input", "noscript"}:
@@ -114,10 +121,8 @@ class MarkdownParser(HTMLParser):
             return
         if text.strip() in {"Subscribe", "Sign in", "Share", "Link", "Close", "close"}:
             return
-        if self.in_blockquote:
-            prev = "".join(self.out)
-            if prev.endswith("\n"):
-                self.add("> ")
+        if self.in_blockquote and self._output_tail().endswith("\n"):
+            self.add("> ")
         self.add(text)
 
     def markdown(self):
