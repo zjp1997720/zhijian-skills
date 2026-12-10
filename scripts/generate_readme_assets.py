@@ -64,7 +64,7 @@ def portfolio() -> str:
         text(58, 62, "ZHIJIAN / OPEN AGENT SKILLS", 16, mint, 650, family=MONO, letter_spacing="2"),
         text(58, 140, "Zhijian", 58, paper, 700),
         text(58, 200, "Skills", 58, paper, 700),
-        text(58, 244, "One source. Nineteen focused capabilities.", 22, muted, 450),
+        text(58, 244, "One source. 21 focused capabilities.", 22, muted, 450),
         rect(58, 278, 356, 46, mint, 8),
         text(78, 308, "$ npx skills add zjp1997720/zhijian-skills", 16, bg, 700, family=MONO),
         line(478, 42, 478, 318, "#355B75", 2),
@@ -80,7 +80,7 @@ def portfolio() -> str:
         for index, skill in enumerate(skills):
             yy = y + 14 + index * 40
             body += [rect(x, yy, 184, 32, "#173B57", 6), rect(x, yy, 5, 32, colour, 2), text(x + 18, yy + 22, skill, 15, paper, 600, family=MONO)]
-    return svg("Zhijian Skills", "One canonical portfolio of nineteen focused and independently verified Agent Skills.", bg, "portfolio-outcome-map", body)
+    return svg("Zhijian Skills", "One canonical portfolio of twenty-one focused and independently verified Agent Skills.", bg, "portfolio-outcome-map", body)
 
 
 def codex_doctor() -> str:
@@ -494,6 +494,51 @@ def external_handoff() -> str:
     ]
     return svg("Codex External Handoff", "Launch and supervise persistent, user-visible Codex App Server threads from external agents with structured callbacks.", bg, "external-appserver-thread-loop", body)
 
+
+def motion_diagram() -> str:
+    bg, card, rule, ink, ochre, muted, faint = "#F5F4ED", "#FAF9F5", "#E5E3D8", "#1B365D", "#B85235", "#504E49", "#9A988F"
+    body = [
+        text(48, 54, "CLAIM → ANIMATED SVG + PNG", 15, ochre, 750, family=MONO, letter_spacing="1.6"),
+        text(48, 116, "Zhijian", 50, "#141413", 700, family=SERIF),
+        text(48, 166, "Motion Diagram", 40, "#141413", 700, family=SERIF),
+        text(48, 210, "Motion only where it carries the argument.", 19, muted, 500),
+        rect(48, 246, 344, 46, ink, 8), text(68, 275, "spec.json → build.py → exit 0", 16, card, 700, family=MONO),
+        text(48, 326, "Strip the animation: the final frame stays whole.", 15, muted, 500),
+        line(428, 40, 428, 320, rule, 2),
+        text(462, 54, "MID-ANIMATION FRAMES", 14, muted, 700, family=MONO, letter_spacing="1.4"),
+        text(1136, 54, "STATIC PNG = FINAL", 14, ochre, 750, family=MONO, letter_spacing="1.4", text_anchor="end"),
+    ]
+    nodes = [(0, -46), (40, 24), (-40, 24)]
+    stamps = ["0.8s", "2.4s", "4.0s", "PNG"]
+    for frame in range(4):
+        x0, y0 = 462 + frame * 172, 70
+        cx, cy = x0 + 78, y0 + 112
+        shown = min(frame + 1, 3)
+        final = frame == 3
+        body += [rect(x0, y0, 156, 196, card, 8, ochre if final else rule, 2 if final else 1),
+                 rect(x0 + 30, y0 + 20, 96, 8, "#E8E6DC", 4), line(x0 + 14, y0 + 40, x0 + 142, y0 + 40, rule, 1)]
+        for index, (dx, dy) in enumerate(nodes):
+            nx, ny = nodes[(index + 1) % 3]
+            on = index < shown - 1 or (shown == 3)
+            body.append(line(cx + dx, cy + dy, cx + nx, cy + ny, ink if on else rule, 2 if on else 1.5,
+                             stroke_linecap="round", stroke_dasharray=None if on else "4 4"))
+        for index, (dx, dy) in enumerate(nodes):
+            visible = index < shown
+            colour = ochre if (final and index == 0) else ink
+            body.append(circle(cx + dx, cy + dy, 13, card if visible else bg, colour if visible else rule, 2.5 if visible else 1.5))
+            if visible:
+                body.append(circle(cx + dx, cy + dy, 5, colour))
+        body += [rect(x0 + 30, y0 + 172, 96, 6, ink if frame >= 2 else "#E8E6DC", 3),
+                 text(x0 + 78, y0 + 222, stamps[frame], 15, ochre if final else muted, 750, family=MONO, text_anchor="middle")]
+        if frame < 3:
+            body.append(path(f"M{x0 + 160} {y0 + 98} l8 0", stroke=faint, stroke_width=2, stroke_linecap="round"))
+    gates = ["≥12px", "NO OVERLAP", "HOLD ≥2s", "≤30KB"]
+    for index, label in enumerate(gates):
+        x = 462 + index * 172
+        body += [rect(x, 312, 156, 34, card, 17, rule, 1), circle(x + 20, 329, 6, ink),
+                 text(x + 86, 335, label, 14, ink, 750, family=MONO, text_anchor="middle")]
+    return svg("Zhijian Motion Diagram", "A figure spec builds into an animated SVG whose mid-animation frames converge on a complete static final frame, checked by hard gates.", bg, "claim-to-motion-frames", body)
+
 HEROES = {
     ROOT / "docs/skills/codex-external-handoff/assets/readme/hero.svg": external_handoff,
     ROOT / "assets/readme/portfolio-hero.svg": portfolio,
@@ -512,6 +557,7 @@ HEROES = {
     ROOT / "docs/skills/web-clipper/assets/readme/hero.svg": web_clipper,
     ROOT / "docs/skills/workbuddy-cli-model-bridge/assets/readme/hero.svg": model_bridge,
     ROOT / "docs/skills/wxmp-article-harvester/assets/readme/hero.svg": wxmp_harvester,
+    ROOT / "docs/skills/zhijian-motion-diagram/assets/readme/hero.svg": motion_diagram,
 }
 
 

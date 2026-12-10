@@ -1,0 +1,7 @@
+{
+  "name": "zhijian-ink", "label": "墨蓝反白面", "brand": true,
+  "bg": "#1B365D", "node": "#26456F", "sunken": "#26456F", "rule": "#3F5C85",
+  "text": "#F5F4ED", "muted": "#D3D6D6", "faint": "#AEB8C4", "struct": "#F5F4ED",
+  "keyFill": "#B85235", "keyStroke": "#F5F4ED", "keyText": "#FFFFFF", "dot": "#B85235",
+  "displayFont": "LXGWWenKai-Medium.ttf"
+}

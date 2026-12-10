@@ -1,0 +1,7 @@
+{
+  "name": "zhijian-paper", "label": "智见暖纸", "brand": true,
+  "bg": "#F5F4ED", "node": "#FAF9F5", "sunken": "#E8E6DC", "rule": "#E5E3D8",
+  "text": "#141413", "muted": "#504E49", "faint": "#6B6A64", "struct": "#1B365D",
+  "keyFill": "#FAF9F5", "keyStroke": "#B85235", "keyText": "#A04A2E", "dot": "#B85235",
+  "displayFont": "LXGWWenKai-Medium.ttf"
+}

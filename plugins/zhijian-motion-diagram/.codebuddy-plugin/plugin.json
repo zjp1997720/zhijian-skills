@@ -1,0 +1,13 @@
+{
+  "name": "zhijian-motion-diagram",
+  "description": "把定稿文章里的判断做成公众号内联动态 SVG 图解，每张同时出静态 PNG，脚本生成、硬检查拦错。",
+  "version": "1.0.0",
+  "author": {
+    "name": "智见 AI"
+  },
+  "homepage": "https://github.com/zjp1997720/zhijian-skills/blob/main/docs/skills/zhijian-motion-diagram/README.zh-CN.md",
+  "repository": "https://github.com/zjp1997720/zhijian-skills",
+  "skills": [
+    "./skills/zhijian-motion-diagram"
+  ]
+}

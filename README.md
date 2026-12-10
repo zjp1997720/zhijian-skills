@@ -1,7 +1,7 @@
 # Zhijian Skills
 
 <p align="center">
-  <img src="./assets/readme/portfolio-hero.svg" width="100%" alt="Zhijian Skills: one canonical portfolio of nineteen focused Agent Skills">
+  <img src="./assets/readme/portfolio-hero.svg" width="100%" alt="Zhijian Skills: one canonical portfolio of twenty-one focused Agent Skills">
 </p>
 
 <p align="center"><strong>Install focused Agent Skills from one trusted source, with complete payloads and independently verified releases.</strong></p>
@@ -12,11 +12,11 @@
   <a href="./CONTRIBUTING.md">Contribute</a>
 </p>
 
-Zhijian Skills is the canonical source for nineteen focused Agent Skills spanning Codex operations and experience, workflow orchestration, model reasoning and infrastructure, knowledge systems, research, information design, and publishing.
+Zhijian Skills is the canonical source for twenty-one focused Agent Skills spanning Codex operations and experience, workflow orchestration, model reasoning and infrastructure, knowledge systems, research, information design, and publishing.
 
 ## Start in 30 seconds
 
-List all nineteen Skills:
+List all twenty-one Skills:
 
 ```bash
 npx skills add zjp1997720/zhijian-skills --list
@@ -79,6 +79,7 @@ The manifests and repository-local symlinks under `plugins/` are generated; edit
 | Content archiving | [`web-clipper`](docs/skills/web-clipper/README.md) | Save public article URLs and bounded archive pages as structured Markdown | [Docs](docs/skills/web-clipper/README.md) |
 | Model infrastructure | [`workbuddy-cli-model-bridge`](docs/skills/workbuddy-cli-model-bridge/README.md) | Connect verified CLI subscription models to WorkBuddy through a loopback proxy | [Docs](docs/skills/workbuddy-cli-model-bridge/README.md) |
 | Content archiving | [`wxmp-article-harvester`](docs/skills/wxmp-article-harvester/README.md) | Export a public WeChat account into verified Markdown, indexes, and a completion report | [Docs](docs/skills/wxmp-article-harvester/README.md) |
+| Visual explanation | [`zhijian-motion-diagram`](docs/skills/zhijian-motion-diagram/README.md) | Turn article claims into gated, inline animated SVG diagrams with static PNG twins | [Docs](docs/skills/zhijian-motion-diagram/README.md) |
 
 ## Why one Portfolio
 

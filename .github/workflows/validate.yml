@@ -41,6 +41,7 @@ jobs:
         run: |
           python3 -m unittest discover -s skills/codex-doctor/tests -v
           python3 -m unittest discover -s skills/skill-open-sourcer/tests -v
+          python3 -m unittest discover -s skills/zhijian-motion-diagram/tests -p test_contract.py -v
       - name: Run Node Skill suites
         run: |
           npm test --prefix skills/wechat-article-search
