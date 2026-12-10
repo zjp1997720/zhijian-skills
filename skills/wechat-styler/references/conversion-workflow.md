@@ -67,7 +67,7 @@ node scripts/convert.mjs /tmp/rewritten.md \
 | `--cover` | SVG 开场，自动省略开头引导 | `false` |
 | `--brand-cta` | `auto` 首尾引导、`ending` 仅结尾、`none` 全部关闭 | `auto` |
 | `--cta-style` | `gif` Flow 纸色底 GIF、`svg` 透明内联 SVG 备选 | `gif` |
-| `--cover-template` | 动画模板 | `ink-wash` |
+| `--cover-template` | 动画模板；稳重款 6 个，重型开场 `particle-forge` / `impact` / `signal-net`，见 `svg-animation-design.md` | `ink-wash` |
 | `--cover-title` | 动画主标题 | frontmatter.title，其次正文开头的一级标题 |
 | `--keep-h1` | 启用开场动画时仍保留正文开头的一级标题；默认移除以免与动画标题重复 | `false` |
 | `--cover-subtitle` | 动画副标题 | frontmatter.summary |

@@ -10,6 +10,11 @@
  *   spotlight      聚焦聚光灯(观点/判断)
  *   minimal-sketch 极简白描(随笔/思考)
  *
+ * 3 个重型开场(cover-showpiece.mjs):
+ *   particle-forge 粒子聚字(发布新能力)
+ *   impact         重锤定论(观点/判断)
+ *   signal-net     信号网络(AI/系统/数据)
+ *
  * 用法:
  *   node generate-cover-animation.mjs --theme zhijian --template typewriter \
  *     --title "初识 WorkBuddy" --subtitle "..." --tags "最全面,低门槛" --output cover.svg
@@ -23,6 +28,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
+import { SHOWPIECES } from './cover-showpiece.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const inlineAssetCache = new Map();
@@ -1480,6 +1486,20 @@ const TEMPLATES = {
   'minimal-sketch': templateMinimalSketch,
 };
 
+export const COVER_TEMPLATE_NAMES = [...Object.keys(TEMPLATES), ...Object.keys(SHOWPIECES)];
+
+// 重型开场模板共用的排版函数（注入，避免 cover-showpiece.mjs 反向依赖本文件）。
+const SHOWPIECE_LAYOUT = {
+  W: COVER_W,
+  CONTENT_W: COVER_CONTENT_W,
+  layoutLines,
+  coverText,
+  textBlockMetrics,
+  measure: measureCoverText,
+  scrollArrow,
+  coverSvgOpen,
+};
+
 export function generateCoverAnimation(theme, options = {}) {
   const {
     template = 'ink-wash',
@@ -1511,8 +1531,12 @@ export function generateCoverAnimation(theme, options = {}) {
     topLabel: escapeSvgAttribute(topLabel ?? theme.top_label ?? ''),
   };
 
-  const fn = TEMPLATES[template] || TEMPLATES['ink-wash'];
   const safeAuthor = author === false ? false : escapeSvgAttribute(author || '');
+  if (SHOWPIECES[template]) {
+    return SHOWPIECES[template](C, { title, subtitle, tags, date, author: safeAuthor }, SHOWPIECE_LAYOUT);
+  }
+  if (!TEMPLATES[template]) throw new Error(`未知开场模板: ${template}。可用: ${COVER_TEMPLATE_NAMES.join(', ')}`);
+  const fn = TEMPLATES[template];
   return fn(C, { title, subtitle, tags, date, author: safeAuthor });
 }
 

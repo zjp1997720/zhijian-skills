@@ -410,3 +410,54 @@ test('titles break after the comma even when the second half needs a smaller fon
     assert.ok(size >= 22, `${template}: font stays at or above the 22px floor, got ${size}`);
   }
 });
+
+const SHOWPIECE_TEMPLATES = ['particle-forge', 'impact', 'signal-net'];
+const showpieceTheme = {
+  ...theme,
+  top_label: '智见AI',
+  heading_font: "'Source Han Serif SC',serif",
+  font_family_cn: "'Source Han Serif SC',serif",
+  ui_font: "'Source Han Sans SC',sans-serif",
+};
+
+test('showpiece covers keep title, subtitle, and tags visible without animations', () => {
+  for (const template of SHOWPIECE_TEMPLATES) {
+    for (const [title, subtitle, tags] of [
+      ['公众号配图，现在可以会动了', '把精致的动态图解做成了 Skill，开源免费，一句话出图', '开源免费,一句话出图,手机可看'],
+      ['WorkBuddy机制', '从How到Why', 'Skill,机制'],
+      ['AI', '', ''],
+      ['一个特别特别长的标题用来测试两行换行和缩字后粒子是否还能落进字格', '副标题 & <转义>', 'A&B'],
+    ]) {
+      const svg = generateCoverAnimation(showpieceTheme, { template, title, subtitle, tags });
+      assert.match(svg, new RegExp(`data-template="${template}"`), `${template} must not fall back silently`);
+      const required = [subtitle.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'), ...tags.split(',').map(t => t.replace('&', '&amp;'))].filter(Boolean);
+      assertStaticSemanticVisibility(svg, required);
+      const stripped = stripAnimations(svg);
+      const titleText = semanticTexts(stripped).replace(/\s/g, '');
+      assert.ok(titleText.includes(title.replace(/\s/g, '').slice(0, 6)), `${template}: title missing without animations`);
+    }
+  }
+});
+
+test('showpiece covers stay inside the WeChat-safe SVG subset and size budget', () => {
+  for (const template of SHOWPIECE_TEMPLATES) {
+    const svg = generateCoverAnimation(showpieceTheme, {
+      template,
+      title: '公众号配图，现在可以会动了',
+      subtitle: '把精致的动态图解做成了 Skill，开源免费，一句话出图',
+      tags: '开源免费,一句话出图,手机可看',
+    });
+    const tags = new Set([...svg.matchAll(/<([a-zA-Z]+)\b/g)].map(m => m[1]));
+    for (const tag of tags) assert.ok(['svg', 'g', 'rect', 'circle', 'path', 'text', 'tspan', 'animate', 'animateTransform'].includes(tag), `${template}: tag <${tag}> not in the WeChat read-back set`);
+    const attrs = new Set([...svg.matchAll(/attributeName="([^"]+)"/g)].map(m => m[1]));
+    for (const attr of attrs) assert.ok(['opacity', 'transform'].includes(attr), `${template}: animates ${attr}`);
+    assert.doesNotMatch(svg, /\s(?:id|class)="|<style|<defs|url\(#|rgba\(/, `${template}: uses markup WeChat strips`);
+    assert.ok(Buffer.byteLength(svg, 'utf8') < 120_000, `${template}: ${Buffer.byteLength(svg, 'utf8')} bytes exceeds the 120KB showpiece budget`);
+    // 开场只播一次，环境动效无限循环：不能有会让标题反复消失的循环遮罩。
+    for (const m of svg.matchAll(/<rect\b[^>]*fill="#F5F4ED"[^>]*opacity="0">([\s\S]*?)<\/rect>/g)) assert.doesNotMatch(m[1], /indefinite/, `${template}: looping paper cover would hide the title`);
+  }
+});
+
+test('unknown cover templates fail loudly instead of falling back', () => {
+  assert.throws(() => generateCoverAnimation(theme, { template: 'partcle-forge', title: 'x' }), /未知开场模板/);
+});

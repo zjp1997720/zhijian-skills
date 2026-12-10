@@ -39,7 +39,10 @@ function parseArgs() {
   --components [false|0|no]   Enable component rendering
   --strict-density           Stop if paragraph density fails
   --cover [false|0|no]        Enable SVG opening animation
-  --cover-template <name>     Animation template (default: ink-wash)
+  --cover-template <name>     Animation template (default: ink-wash). Calm: ink-wash,
+                              typewriter, scroll-painting, spotlight, minimal-sketch,
+                              xiaolan-terminal. Showpiece: particle-forge, impact,
+                              signal-net
   --cover-title <text>        Opening title (default: frontmatter.title, then leading H1)
   --keep-h1                   With --cover, keep the leading H1 in the body
                               (default: removed, the opening already shows the title)
