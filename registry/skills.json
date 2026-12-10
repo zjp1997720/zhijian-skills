@@ -447,7 +447,7 @@
     {
       "name": "wechat-styler",
       "lifecycle": "active",
-      "version": "1.10.0",
+      "version": "1.19.0",
       "path": "skills/wechat-styler",
       "documentation": "docs/skills/wechat-styler/README.md",
       "documentation_zh": "docs/skills/wechat-styler/README.zh-CN.md",
