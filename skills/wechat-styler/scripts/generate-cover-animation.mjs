@@ -10,6 +10,11 @@
  *   spotlight      聚焦聚光灯(观点/判断)
  *   minimal-sketch 极简白描(随笔/思考)
  *
+ * 3 个重型开场(cover-showpiece.mjs):
+ *   particle-forge 粒子聚字(发布新能力)
+ *   impact         重锤定论(观点/判断)
+ *   signal-net     信号网络(AI/系统/数据)
+ *
  * 用法:
  *   node generate-cover-animation.mjs --theme zhijian --template typewriter \
  *     --title "初识 WorkBuddy" --subtitle "..." --tags "最全面,低门槛" --output cover.svg
@@ -23,6 +28,8 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
+import { SHOWPIECES } from './cover-showpiece.mjs';
+import { loadDisplayFont, hasGlyphs, glyphWidth, glyphLine } from './display-glyphs.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const inlineAssetCache = new Map();
@@ -976,6 +983,25 @@ function coverText(layout, { x, y, lineHeight = 0, fill, font, anchor = 'middle'
   return `<text ${attrs}>${spans}</text>`;
 }
 
+// 标题用判断字（霞鹜文楷 Medium）字形路径：公众号不能嵌字体，读者手机没有文楷，<text> 会退成系统字体。
+// 本机找不到字体或缺字时退回 <text> + 字体栈。
+function layoutTitle(text, opts) {
+  const font = loadDisplayFont();
+  if (font && String(text || '').trim() && hasGlyphs(font, text)) {
+    const measure = (t, size) => glyphWidth(font, t, size);
+    return { ...layoutLines(text, { ...opts, measure }), glyph: font, measure };
+  }
+  return { ...layoutLines(text, opts), measure: opts.measure || measureCoverText };
+}
+
+function titleText(layout, options) {
+  if (!layout.glyph || !layout.lines.length) return coverText(layout, options);
+  const { x, y, lineHeight = 0, fill, anchor = 'middle' } = options;
+  const d = layout.lines.map((line, i) => glyphLine(layout.glyph, line, layout.fontSize, x, y + i * lineHeight, anchor).d).join('');
+  const full = escapeSvgAttribute(layout.text || layout.lines.join(''));
+  return `<g data-semantic-text="${full}" aria-label="${full}" data-display-font="LXGW WenKai Medium"><path d="${d}" fill="${fill}"/></g>`;
+}
+
 // 文字块高度：首行基线 = top + 0.86em，末行下沿 = 末行基线 + 0.24em。
 function textBlockMetrics(layout, top, lineHeight) {
   if (!layout.lines.length) return { baseline: top, bottom: top };
@@ -1009,10 +1035,10 @@ function templateInkWash(C, opts) {
   }
 
   // 主标题
-  const title = layoutLines(opts.title, { fontSize: 28, minFontSize: 24, maxWidth: COVER_CONTENT_W });
+  const title = layoutTitle(opts.title, { fontSize: 28, minFontSize: 24, maxWidth: COVER_CONTENT_W });
   const titleLH = title.fontSize * 1.32;
   const titleBox = textBlockMetrics(title, cursor, titleLH);
-  const titleSvg = coverText(title, { x: cx, y: titleBox.baseline, lineHeight: titleLH, weight: '500', fill: C.text, font: C.headingFont });
+  const titleSvg = titleText(title, { x: cx, y: titleBox.baseline, lineHeight: titleLH, weight: '500', fill: C.text, font: C.headingFont });
   const inkCy = (cursor + titleBox.bottom) / 2;
 
   // 墨点晕染
@@ -1330,10 +1356,10 @@ function templateScrollPainting(C, opts) {
   body += `<rect x="${left}" y="${topLineY}" width="0" height="1.5" rx="0.75" fill="${C.tertiary}"><animate attributeName="width" values="0;${COVER_CONTENT_W}" dur="0.6s" begin="0.2s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.25 0.1 0.25 1"/></rect>`;
 
   // 主标题
-  const title = layoutLines(opts.title, { fontSize: 28, minFontSize: 24, maxWidth: COVER_CONTENT_W });
+  const title = layoutTitle(opts.title, { fontSize: 28, minFontSize: 24, maxWidth: COVER_CONTENT_W });
   const titleLH = title.fontSize * 1.32;
   const titleBox = textBlockMetrics(title, topLineY + 1.5 + 20, titleLH);
-  body += coverText(title, { x: cx, y: titleBox.baseline, lineHeight: titleLH, weight: '500', fill: C.text, font: C.headingFont });
+  body += titleText(title, { x: cx, y: titleBox.baseline, lineHeight: titleLH, weight: '500', fill: C.text, font: C.headingFont });
 
   // 下方横线:从右到左
   const bottomLineY = titleBox.bottom + 16;
@@ -1388,7 +1414,7 @@ function templateSpotlight(C, opts) {
   }
 
   // 主标题
-  const title = layoutLines(opts.title, { fontSize: 30, minFontSize: 24, maxWidth: COVER_CONTENT_W });
+  const title = layoutTitle(opts.title, { fontSize: 30, minFontSize: 24, maxWidth: COVER_CONTENT_W });
   const titleLH = title.fontSize * 1.3;
   const titleBox = textBlockMetrics(title, cursor, titleLH);
   const spotCy = (cursor + titleBox.bottom) / 2;
@@ -1400,7 +1426,7 @@ function templateSpotlight(C, opts) {
   body += label;
   if (title.lines.length) {
     const baseline = titleBox.baseline;
-    body += `<g transform="translate(${cx},${n1(baseline)})">${coverText(title, { x: 0, y: 0, lineHeight: titleLH, weight: '500', fill: C.text, font: C.headingFont })}</g>`;
+    body += `<g transform="translate(${cx},${n1(baseline)})">${titleText(title, { x: 0, y: 0, lineHeight: titleLH, weight: '500', fill: C.text, font: C.headingFont })}</g>`;
   }
 
   // 粗短线
@@ -1444,10 +1470,10 @@ function templateMinimalSketch(C, opts) {
   let cursor = 52;
 
   // 主标题:静态可见，大留白
-  const title = layoutLines(opts.title, { fontSize: 28, minFontSize: 24, maxWidth: COVER_CONTENT_W });
+  const title = layoutTitle(opts.title, { fontSize: 28, minFontSize: 24, maxWidth: COVER_CONTENT_W });
   const titleLH = title.fontSize * 1.36;
   const titleBox = textBlockMetrics(title, cursor, titleLH);
-  body += coverText(title, { x: cx, y: titleBox.baseline, lineHeight: titleLH, weight: '400', fill: C.text, font: C.headingFont });
+  body += titleText(title, { x: cx, y: titleBox.baseline, lineHeight: titleLH, weight: '400', fill: C.text, font: C.headingFont });
   if (title.lines.length) cursor = titleBox.bottom;
 
   // 细线
@@ -1480,6 +1506,22 @@ const TEMPLATES = {
   'minimal-sketch': templateMinimalSketch,
 };
 
+export const COVER_TEMPLATE_NAMES = [...Object.keys(TEMPLATES), ...Object.keys(SHOWPIECES)];
+
+// 重型开场模板共用的排版函数（注入，避免 cover-showpiece.mjs 反向依赖本文件）。
+const SHOWPIECE_LAYOUT = {
+  layoutTitle,
+  titleText,
+  W: COVER_W,
+  CONTENT_W: COVER_CONTENT_W,
+  layoutLines,
+  coverText,
+  textBlockMetrics,
+  measure: measureCoverText,
+  scrollArrow,
+  coverSvgOpen,
+};
+
 export function generateCoverAnimation(theme, options = {}) {
   const {
     template = 'ink-wash',
@@ -1501,6 +1543,8 @@ export function generateCoverAnimation(theme, options = {}) {
     tertiary: theme.tertiary_color || theme.secondary_color || '#6B6A64',
     light: '#D8D5C8',
     hint: '#9CA3AF',
+    // 霞鹜文楷没有粗体，600/700 会被合成；重型开场按主题字重走。
+    headingWeight: String(theme.heading_weight || 500),
     headingFont: theme.heading_font || "'LXGW WenKai','LXGW WenKai Screen','Source Han Serif SC','Noto Serif CJK SC',serif",
     serifFont: theme.font_family_cn || "'Source Han Serif SC','Songti SC',serif",
     uiFont: theme.ui_font || "'Source Han Sans SC','PingFang SC',sans-serif",
@@ -1511,8 +1555,12 @@ export function generateCoverAnimation(theme, options = {}) {
     topLabel: escapeSvgAttribute(topLabel ?? theme.top_label ?? ''),
   };
 
-  const fn = TEMPLATES[template] || TEMPLATES['ink-wash'];
   const safeAuthor = author === false ? false : escapeSvgAttribute(author || '');
+  if (SHOWPIECES[template]) {
+    return SHOWPIECES[template](C, { title, subtitle, tags, date, author: safeAuthor }, SHOWPIECE_LAYOUT);
+  }
+  if (!TEMPLATES[template]) throw new Error(`未知开场模板: ${template}。可用: ${COVER_TEMPLATE_NAMES.join(', ')}`);
+  const fn = TEMPLATES[template];
   return fn(C, { title, subtitle, tags, date, author: safeAuthor });
 }
 

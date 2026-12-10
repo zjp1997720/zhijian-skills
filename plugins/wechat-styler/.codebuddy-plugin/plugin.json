@@ -1,7 +1,7 @@
 {
   "name": "wechat-styler",
   "description": "把 Markdown 一键排成可直接粘进公众号编辑器的内联 HTML：8 套主题、确定性校验、零外部 CSS。",
-  "version": "1.10.0",
+  "version": "1.19.0",
   "author": {
     "name": "智见 AI"
   },

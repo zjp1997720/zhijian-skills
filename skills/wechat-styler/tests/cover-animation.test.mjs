@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+// 排版测试检查 <text> 断行，跟机器装没装霞鹜文楷无关；字形路径单独测（见文末）。
+process.env.WECHAT_STYLER_NO_GLYPHS = '1';
+
 import { generateCoverAnimation } from '../scripts/generate-cover-animation.mjs';
+import { loadDisplayFont } from '../scripts/display-glyphs.mjs';
 
 const theme = {
   background_color: '#F5F4ED',
@@ -408,5 +412,78 @@ test('titles break after the comma even when the second half needs a smaller fon
     assert.deepEqual(lines, ['学校找 AI 培训方，', '先看他敢不敢把细节写出来'], `${template}: must not split a word across lines`);
     const size = Number(titleNode[0].match(/font-size="([\d.]+)"/)[1]);
     assert.ok(size >= 22, `${template}: font stays at or above the 22px floor, got ${size}`);
+  }
+});
+
+const SHOWPIECE_TEMPLATES = ['particle-forge', 'impact', 'signal-net'];
+const showpieceTheme = {
+  ...theme,
+  top_label: '智见AI',
+  heading_font: "'Source Han Serif SC',serif",
+  font_family_cn: "'Source Han Serif SC',serif",
+  ui_font: "'Source Han Sans SC',sans-serif",
+};
+
+test('showpiece covers keep title, subtitle, and tags visible without animations', () => {
+  for (const template of SHOWPIECE_TEMPLATES) {
+    for (const [title, subtitle, tags] of [
+      ['公众号配图，现在可以会动了', '把精致的动态图解做成了 Skill，开源免费，一句话出图', '开源免费,一句话出图,手机可看'],
+      ['WorkBuddy机制', '从How到Why', 'Skill,机制'],
+      ['AI', '', ''],
+      ['一个特别特别长的标题用来测试两行换行和缩字后粒子是否还能落进字格', '副标题 & <转义>', 'A&B'],
+    ]) {
+      const svg = generateCoverAnimation(showpieceTheme, { template, title, subtitle, tags });
+      assert.match(svg, new RegExp(`data-template="${template}"`), `${template} must not fall back silently`);
+      const required = [subtitle.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'), ...tags.split(',').map(t => t.replace('&', '&amp;'))].filter(Boolean);
+      assertStaticSemanticVisibility(svg, required);
+      const stripped = stripAnimations(svg);
+      const titleText = semanticTexts(stripped).replace(/\s/g, '');
+      assert.ok(titleText.includes(title.replace(/\s/g, '').slice(0, 6)), `${template}: title missing without animations`);
+    }
+  }
+});
+
+test('showpiece covers stay inside the WeChat-safe SVG subset and size budget', () => {
+  const titles = Array.from({ length: 32 }, (_, n) => '动态图解开源公众号配图现在可以会动了粒子聚字重锤定论信号网络'.slice(0, n + 1));
+  for (const template of SHOWPIECE_TEMPLATES) for (const title of titles) {
+    const svg = generateCoverAnimation(showpieceTheme, {
+      template,
+      title,
+      subtitle: '把精致的动态图解做成了 Skill，开源免费，一句话出图',
+      tags: '开源免费,一句话出图,手机可看',
+    });
+    const tags = new Set([...svg.matchAll(/<([a-zA-Z]+)\b/g)].map(m => m[1]));
+    for (const tag of tags) assert.ok(['svg', 'g', 'rect', 'circle', 'path', 'text', 'tspan', 'animate', 'animateTransform'].includes(tag), `${template}: tag <${tag}> not in the WeChat read-back set`);
+    const attrs = new Set([...svg.matchAll(/attributeName="([^"]+)"/g)].map(m => m[1]));
+    for (const attr of attrs) assert.ok(['opacity', 'transform'].includes(attr), `${template}: animates ${attr}`);
+    assert.doesNotMatch(svg, /\s(?:id|class)="|<style|<defs|url\(#|rgba\(/, `${template}: uses markup WeChat strips`);
+    assert.ok(Buffer.byteLength(svg, 'utf8') < 140_000, `${template} (${[...title].length} chars): ${Buffer.byteLength(svg, 'utf8')} bytes exceeds the 140KB showpiece budget`);
+    // 开场只播一次，环境动效无限循环：不能有会让标题反复消失的循环遮罩。
+    for (const m of svg.matchAll(/<rect\b[^>]*fill="#F5F4ED"[^>]*opacity="0">([\s\S]*?)<\/rect>/g)) assert.doesNotMatch(m[1], /indefinite/, `${template}: looping paper cover would hide the title`);
+  }
+});
+
+test('unknown cover templates fail loudly instead of falling back', () => {
+  assert.throws(() => generateCoverAnimation(theme, { template: 'partcle-forge', title: 'x' }), /未知开场模板/);
+});
+
+test('titles become LXGW WenKai glyph paths when the font is installed, with the full title kept as semantic text', (t) => {
+  delete process.env.WECHAT_STYLER_NO_GLYPHS;
+  try {
+    if (!loadDisplayFont()) { t.skip('LXGW WenKai Medium not installed on this machine'); return; }
+    const title = '公众号配图，现在可以会动了';
+    for (const template of ['ink-wash', 'scroll-painting', 'spotlight', 'minimal-sketch', ...SHOWPIECE_TEMPLATES]) {
+      const svg = generateCoverAnimation(showpieceTheme, { template, title, subtitle: '副标题', tags: '甲,乙' });
+      assert.match(svg, new RegExp(`<g data-semantic-text="${title}"[^>]*data-display-font="LXGW WenKai Medium"><path d="M`), `${template}: title should be glyph paths`);
+      assert.doesNotMatch(svg, new RegExp(`<tspan[^>]*>${title.slice(0, 5)}`), `${template}: title should not also be <text>`);
+      if (SHOWPIECE_TEMPLATES.includes(template)) assert.ok(Buffer.byteLength(svg) < 140_000, `${template}: ${Buffer.byteLength(svg)} bytes with glyph title`);
+    }
+    const base = '动态图解开源公众号配图现在可以会动了粒子聚字重锤定论信号网络';
+    for (const tpl of SHOWPIECE_TEMPLATES) for (let n = 1; n <= base.length; n += 1) {
+      const svg = generateCoverAnimation(showpieceTheme, { template: tpl, title: base.slice(0, n), subtitle: '副标题', tags: '甲,乙,丙' });
+      assert.ok(Buffer.byteLength(svg) < 140_000, `${tpl} (${n} chars glyph title): ${Buffer.byteLength(svg)} bytes`);
+    }
+  } finally {
+    process.env.WECHAT_STYLER_NO_GLYPHS = '1';
   }
 });

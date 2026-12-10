@@ -2,7 +2,7 @@
 name: wechat-styler
 slug: wechat-styler
 displayName: WeChat Styler
-version: 1.18.3
+version: 1.19.0
 description: "将Markdown排版为公众号HTML；组件、动画及已授权的编辑器注入按需启用。"
 summary: Markdown → 可评审的公众号 HTML，可选组件、动画与草稿注入。
 tags:
@@ -56,7 +56,7 @@ disable-model-invocation: true
 - 金句、NOTE、WARNING 和其他组件替换对应原文，不在正文后重复同一意思。
 - `:::compare`、`:::flow`、`:::timeline` 独占一行且前后留空行；矩阵对比保留 table。
 - 卡片只放短文本；组件数量、横向布局和完整语法按 `references/component-guide.md`。
-- 从正文推断开场标题、副标题和不超过 3 个标签；模板选择与 SVG 技术边界按 `references/svg-animation-design.md`。
+- 从正文推断开场标题、副标题和不超过 3 个标签；模板选择与 SVG 技术边界按 `references/svg-animation-design.md`。用户要「惊艳、酷炫、有冲击力」的开场时选重型开场：发布新能力用 `particle-forge`，观点判断用 `impact`，AI/系统/数据主题用 `signal-net`；其余默认稳重款。
 - 话题标签：frontmatter 没有 `topics` 时，从正文选 3–4 个写入转换用的 frontmatter（或传 `--topics`）：栏目/合集标签固定在首位，再加 2–3 个对准目标读者或本篇主题的话题；不用「人工智能」「AI」这类泛词，品牌或产品名只在正文确实展示该产品时使用，不超过公众号上限 10 个。用户指定标签或明确不要时照办（`--topics none`）。
 - `xiaolan-terminal` 只在用户明确要求小蓝、智见小蓝或品牌 IP 时使用。
 - 生成前完成组件 reference 中的检查清单，然后运行转换与移动端视觉 QA。
@@ -101,4 +101,4 @@ disable-model-invocation: true
 
 ---
 
-**版本：** 1.18.3 · **作者：** 大鹏
+**版本：** 1.19.0 · **作者：** 大鹏
