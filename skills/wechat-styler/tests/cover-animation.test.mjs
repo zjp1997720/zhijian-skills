@@ -440,10 +440,11 @@ test('showpiece covers keep title, subtitle, and tags visible without animations
 });
 
 test('showpiece covers stay inside the WeChat-safe SVG subset and size budget', () => {
-  for (const template of SHOWPIECE_TEMPLATES) {
+  const titles = Array.from({ length: 32 }, (_, n) => '动态图解开源公众号配图现在可以会动了粒子聚字重锤定论信号网络'.slice(0, n + 1));
+  for (const template of SHOWPIECE_TEMPLATES) for (const title of titles) {
     const svg = generateCoverAnimation(showpieceTheme, {
       template,
-      title: '公众号配图，现在可以会动了',
+      title,
       subtitle: '把精致的动态图解做成了 Skill，开源免费，一句话出图',
       tags: '开源免费,一句话出图,手机可看',
     });
@@ -452,7 +453,7 @@ test('showpiece covers stay inside the WeChat-safe SVG subset and size budget', 
     const attrs = new Set([...svg.matchAll(/attributeName="([^"]+)"/g)].map(m => m[1]));
     for (const attr of attrs) assert.ok(['opacity', 'transform'].includes(attr), `${template}: animates ${attr}`);
     assert.doesNotMatch(svg, /\s(?:id|class)="|<style|<defs|url\(#|rgba\(/, `${template}: uses markup WeChat strips`);
-    assert.ok(Buffer.byteLength(svg, 'utf8') < 120_000, `${template}: ${Buffer.byteLength(svg, 'utf8')} bytes exceeds the 120KB showpiece budget`);
+    assert.ok(Buffer.byteLength(svg, 'utf8') < 120_000, `${template} (${[...title].length} chars): ${Buffer.byteLength(svg, 'utf8')} bytes exceeds the 120KB showpiece budget`);
     // 开场只播一次，环境动效无限循环：不能有会让标题反复消失的循环遮罩。
     for (const m of svg.matchAll(/<rect\b[^>]*fill="#F5F4ED"[^>]*opacity="0">([\s\S]*?)<\/rect>/g)) assert.doesNotMatch(m[1], /indefinite/, `${template}: looping paper cover would hide the title`);
   }

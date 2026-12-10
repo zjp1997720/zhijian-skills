@@ -142,7 +142,7 @@ function labelSvg(C, S, L, extra = '') {
 }
 
 function titleSvg(C, S, L, fill = C.text) {
-  return L.coverText(S.title.layout, { x: S.cx, y: S.title.baseline, lineHeight: S.title.lh, weight: '600', fill, font: C.headingFont });
+  return L.coverText(S.title.layout, { x: S.cx, y: S.title.baseline, lineHeight: S.title.lh, weight: C.headingWeight, fill, font: C.headingFont });
 }
 
 function subtitleSvg(C, S, L) {
@@ -198,9 +198,10 @@ export function templateParticleForge(C, opts, L) {
   const { cx } = S, cy = S.titleCy;
   let back = '', mid = '', front = '';
 
-  // 落点：每个中文字格一个抖动点阵（约 180 颗粒子按字数分），拉丁字母和标点 1–2 个点。
+  // 落点：每个中文字格一个抖动点阵（总数不超过 200 颗，按字数分），拉丁字母和标点 1–2 个点。
   const glyphCells = S.cells.filter(c => c.cjk && !/[，。、：；！？“”‘’]/.test(c.ch));
-  const grid = Math.max(2, Math.min(4, Math.round(Math.sqrt(180 / Math.max(1, glyphCells.length)))));
+  // 总粒子数封顶 200：字少用 4×4，字多降到 3×3、2×2，体积不随标题变长而涨。
+  const grid = Math.max(2, Math.min(4, Math.floor(Math.sqrt(200 / Math.max(1, glyphCells.length)))));
   const groups = [];
   for (const cell of S.cells) {
     const pts = [];
@@ -327,7 +328,7 @@ export function templateImpact(C, opts, L) {
 
   // 标题：外层定位，内层从 2.6 倍砸下，带回弹；整幅内容在撞击时震动。
   const tY = cy;
-  const titleLocal = L.coverText(S.title.layout, { x: 0, y: S.title.baseline - tY, lineHeight: S.title.lh, weight: '700', fill: C.text, font: C.headingFont });
+  const titleLocal = L.coverText(S.title.layout, { x: 0, y: S.title.baseline - tY, lineHeight: S.title.lh, weight: C.headingWeight, fill: C.text, font: C.headingFont });
   const k = t => r2(t / (HIT + 0.42));
   const slam = `<g transform="translate(${cx},${r1(tY)})"><g>${onceT('scale', ['2.6', '2.6', '0.92', '1.03', '1'], 0, HIT + 0.42, { kt: [0, k(0.35), k(HIT), k(HIT + 0.16), 1], ease: EASE_IN })}${once('opacity', [0, 0, 1, 1], 0, HIT + 0.42, { kt: [0, k(0.35), k(0.55), 1], ease: null })}${titleLocal}</g></g>`;
 
