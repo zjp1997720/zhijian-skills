@@ -82,7 +82,7 @@ function stack(C, opts, L, cfg = {}) {
     cursor += 11 + (cfg.labelGap ?? 26);
   }
 
-  const title = L.layoutLines(opts.title, { fontSize: cfg.titleSize ?? 30, minFontSize: 24, maxWidth: L.CONTENT_W });
+  const title = L.layoutTitle(opts.title, { fontSize: cfg.titleSize ?? 30, minFontSize: 24, maxWidth: L.CONTENT_W });
   const titleLH = title.fontSize * 1.32;
   const titleBox = L.textBlockMetrics(title, cursor, titleLH);
   out.title = { layout: title, lh: titleLH, baseline: titleBox.baseline, top: cursor, bottom: titleBox.bottom };
@@ -91,11 +91,11 @@ function stack(C, opts, L, cfg = {}) {
   out.lineBoxes = [];
   title.lines.forEach((line, li) => {
     const base = titleBox.baseline + li * titleLH;
-    const w = L.measure(line, title.fontSize);
+    const w = title.measure(line, title.fontSize);
     let x = cx - w / 2;
     out.lineBoxes.push({ x: x - 6, y: base - title.fontSize * 0.98, w: w + 12, h: title.fontSize * 1.26 });
     for (const ch of [...line]) {
-      const cw = L.measure(ch, title.fontSize);
+      const cw = title.measure(ch, title.fontSize);
       out.cells.push({ ch, x, y: base - title.fontSize * 0.88, w: cw, h: title.fontSize, cjk: isCjk(ch) });
       x += cw;
     }
@@ -142,7 +142,7 @@ function labelSvg(C, S, L, extra = '') {
 }
 
 function titleSvg(C, S, L, fill = C.text) {
-  return L.coverText(S.title.layout, { x: S.cx, y: S.title.baseline, lineHeight: S.title.lh, weight: C.headingWeight, fill, font: C.headingFont });
+  return L.titleText(S.title.layout, { x: S.cx, y: S.title.baseline, lineHeight: S.title.lh, weight: C.headingWeight, fill, font: C.headingFont });
 }
 
 function subtitleSvg(C, S, L) {
@@ -200,8 +200,11 @@ export function templateParticleForge(C, opts, L) {
 
   // 落点：每个中文字格一个抖动点阵（总数不超过 200 颗，按字数分），拉丁字母和标点 1–2 个点。
   const glyphCells = S.cells.filter(c => c.cjk && !/[，。、：；！？“”‘’]/.test(c.ch));
-  // 总粒子数封顶 200：字少用 4×4，字多降到 3×3、2×2，体积不随标题变长而涨。
-  const grid = Math.max(2, Math.min(4, Math.floor(Math.sqrt(200 / Math.max(1, glyphCells.length)))));
+  // 总粒子数封顶 200（长标题按字形体积再降）：字少用 4×4，字多降到 3×3、2×2，体积不随标题变长而涨。
+  // 标题字形路径要画两份（墨色 + 点燃的赭石），标题越长越大；超出部分从粒子预算里扣，单张守住 140KB。
+  const titleBytes = titleSvg(C, S, L).length;
+  const cap = Math.max(24, Math.min(200, 200 - Math.max(0, titleBytes * 2 - 26000) / 400));
+  const grid = Math.max(2, Math.min(4, Math.floor(Math.sqrt(cap / Math.max(1, glyphCells.length)))));
   const groups = [];
   for (const cell of S.cells) {
     const pts = [];
@@ -266,7 +269,8 @@ export function templateParticleForge(C, opts, L) {
   // 标题：墨色基态 + 纸色遮罩；揭开时叠一层赭石“炽热”标题，0.8 秒冷却。
   const title = titleSvg(C, S, L);
   const cover = paperCover(C, S.lineBoxes, REVEAL, 0.3);
-  const glow = `<g opacity="0">${once('opacity', [0, 0, 1, 0], 0, REVEAL + 1.1, { kt: [0, r2((REVEAL - 0.05) / (REVEAL + 1.1)), r2((REVEAL + 0.12) / (REVEAL + 1.1)), 1], ease: null })}${titleSvg(C, S, L, C.accent)}</g>`;
+  // 超长标题（字形路径过大）不叠赭石副本，只靠遮罩淡出揭开。
+  const glow = titleBytes > 22000 ? '' : `<g opacity="0">${once('opacity', [0, 0, 1, 0], 0, REVEAL + 1.1, { kt: [0, r2((REVEAL - 0.05) / (REVEAL + 1.1)), r2((REVEAL + 0.12) / (REVEAL + 1.1)), 1], ease: null })}${titleSvg(C, S, L, C.accent)}</g>`;
   // 扫光：一道赭石竖线在揭开瞬间横扫标题。
   const sweepX0 = S.cx - S.titleW / 2 - 10, sweepX1 = S.cx + S.titleW / 2 + 10;
   const sweep = `<rect x="${r1(sweepX0)}" y="${r1(S.title.top - 8)}" width="2" height="${r1(S.title.bottom - S.title.top + 16)}" fill="${C.accent}" opacity="0">${onceT('translate', ['0 0', '0 0', `${r1(sweepX1 - sweepX0)} 0`], 0, REVEAL + 0.5, { kt: [0, r2((REVEAL - 0.1) / (REVEAL + 0.5)), 1], ease: EASE_IN_OUT })}${once('opacity', [0, 0, 0.9, 0], 0, REVEAL + 0.5, { kt: [0, r2((REVEAL - 0.1) / (REVEAL + 0.5)), r2(REVEAL / (REVEAL + 0.5)), 1], ease: null })}</rect>`;
@@ -328,7 +332,7 @@ export function templateImpact(C, opts, L) {
 
   // 标题：外层定位，内层从 2.6 倍砸下，带回弹；整幅内容在撞击时震动。
   const tY = cy;
-  const titleLocal = L.coverText(S.title.layout, { x: 0, y: S.title.baseline - tY, lineHeight: S.title.lh, weight: C.headingWeight, fill: C.text, font: C.headingFont });
+  const titleLocal = L.titleText(S.title.layout, { x: 0, y: S.title.baseline - tY, lineHeight: S.title.lh, weight: C.headingWeight, fill: C.text, font: C.headingFont });
   const k = t => r2(t / (HIT + 0.42));
   const slam = `<g transform="translate(${cx},${r1(tY)})"><g>${onceT('scale', ['2.6', '2.6', '0.92', '1.03', '1'], 0, HIT + 0.42, { kt: [0, k(0.35), k(HIT), k(HIT + 0.16), 1], ease: EASE_IN })}${once('opacity', [0, 0, 1, 1], 0, HIT + 0.42, { kt: [0, k(0.35), k(0.55), 1], ease: null })}${titleLocal}</g></g>`;
 
@@ -359,6 +363,7 @@ export function templateSignalNet(C, opts, L) {
   const pad = 8;
   const keepOut = [...S.lineBoxes, ...S.subLines, ...S.tags.map(t => ({ x: t.x, y: t.y, w: t.w, h: t.h }))]
     .map(b => ({ x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 }));
+  keepOut.push({ x: cx - 40, y: S.barY - 8, w: 80, h: 19 });
   if (S.label) keepOut.push({ x: cx - 60, y: S.label.baseline - 16, w: 120, h: 24 });
   keepOut.push({ x: cx - 80, y: S.hintBase - 16, w: 160, h: 50 });
   const free = (x, y) => !keepOut.some(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h);
