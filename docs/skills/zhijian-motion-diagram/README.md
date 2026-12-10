@@ -24,6 +24,19 @@ npx skills add zjp1997720/zhijian-skills --skill zhijian-motion-diagram --agent 
 
 ## Proof
 
+**Heavy templates (new in 1.1.0).** Several things move at once, all driven by real data. The model fills in numbers; the script choreographs timing, particle density, leader changes, and the highlight. Specs: `skills/zhijian-motion-diagram/examples/rich.json`.
+
+<table>
+  <tr>
+    <td width="50%"><img src="./assets/readme/example-pulse.png" width="100%" alt="Pulse example in Chinese: a half-year commit calendar lights up week by week while the total counts up and four work categories race by monthly totals; client delivery overtakes content in November"></td>
+    <td width="50%"><img src="./assets/readme/example-flow.png" width="100%" alt="Flow example in Chinese: particles stream from five AI tools into one memory store and out into memory types month by month; the leading tool changes four times while memories keep growing"></td>
+  </tr>
+  <tr>
+    <td><code>pulse</code> · calendar + ranking race · <a href="./assets/readme/example-pulse.svg">animated SVG</a></td>
+    <td><code>flow</code> · particle flow through a hub · <a href="./assets/readme/example-flow.svg">animated SVG</a></td>
+  </tr>
+</table>
+
 Four original free-composition examples (Chinese text, 360px phone width) ship in `skills/zhijian-motion-diagram/examples/free/`. Below are their static PNGs (identical to the final animation frame); open the SVG links to watch the animation, which GitHub plays inline.
 
 <table>
@@ -56,6 +69,7 @@ Four original free-composition examples (Chinese text, 360px phone width) ship i
 
 - **Picks the few claims worth drawing.** It asks what a reader would lose if the point were written as a list; only size, loops, fan-outs, layers, and time gaps earn a figure. At most five per article.
 - **Six spec-driven structures.** `sequence`, `timeline`, `stack`, `route`, `cycle`, and `bars` build from a short JSON spec with a claim title and a conclusion sentence.
+- **Two heavy templates.** `pulse` (calendar heatmap + ranking race) and `flow` (particles through a hub) turn a series of per-period numbers into a dense multi-track animation. Weaker models only write the data.
 - **Free composition for real changes.** When the claim is a change (before → shift → consequence), a hand-written SVG draft goes through the same compiler and gates.
 - **Complete base state.** Delete every animation and the figure is still the full final frame, so platforms that drop animation lose only the motion.
 - **Static twins.** Every figure also exports a PNG for platforms without inline SVG, and `embed.py` swaps `<!-- motion:<id> -->` markers for either form.
@@ -64,7 +78,7 @@ Four original free-composition examples (Chinese text, 360px phone width) ship i
 
 1. Write a spec (`references/spec.md`) or a free draft (`references/free-compose.md`).
 2. `scripts/build.py` or `scripts/free.py` builds `figures/<id>.svg` and `.png`, plus `qa/contact.png`, `qa/preview.html`, and `qa/report.json`.
-3. Hard gates run in Python and headless Chromium: tag and animation whitelist, text at least 12px on a phone, no text off-canvas or overlapping or sitting on lines, a final hold of at least 2 seconds, stripped equals final, and at most 30KB per figure (40KB for free composition). Any failure exits non-zero.
+3. Hard gates run in Python and headless Chromium: tag and animation whitelist, text at least 12px on a phone, no text off-canvas or overlapping or sitting on lines, a final hold of at least 2 seconds, stripped equals final, and at most 30KB per figure (40KB for free composition, 160KB for heavy templates). Any failure exits non-zero.
 4. Display titles are converted to LXGW WenKai glyph paths, so WeChat does not need web fonts.
 
 ```bash

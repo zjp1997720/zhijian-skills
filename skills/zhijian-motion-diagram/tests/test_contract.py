@@ -50,7 +50,8 @@ class Scripts(unittest.TestCase):
 class Examples(unittest.TestCase):
     def test_specs_use_registered_structures(self):
         builders = {k.value for k in module_constant(SCRIPTS / "primitives.py", "BUILDERS").keys}
-        for name in ("showcase.json", "workbuddy-skill-article.json"):
+        builders |= {k.value for k in module_constant(SCRIPTS / "rich.py", "RICH").keys}
+        for name in ("showcase.json", "workbuddy-skill-article.json", "rich.json"):
             spec = json.loads((ROOT / "examples" / name).read_text(encoding="utf-8"))
             self.assertNotIn("source", spec, name)
             self.assertTrue(spec["figures"], name)

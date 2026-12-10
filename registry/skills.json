@@ -528,12 +528,12 @@
     {
       "name": "zhijian-motion-diagram",
       "lifecycle": "active",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "skills/zhijian-motion-diagram",
       "documentation": "docs/skills/zhijian-motion-diagram/README.md",
       "documentation_zh": "docs/skills/zhijian-motion-diagram/README.zh-CN.md",
       "changelog": "docs/changelogs/zhijian-motion-diagram.md",
-      "canonical_tag": "zhijian-motion-diagram/v1.0.0",
+      "canonical_tag": "zhijian-motion-diagram/v1.1.0",
       "validation": {
         "commands": [
           "python3 -m unittest discover -s skills/zhijian-motion-diagram/tests -p test_contract.py -v"
